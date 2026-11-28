@@ -147,7 +147,7 @@
       height: 100dvh; max-height: 100dvh;
       overflow: hidden !important; overscroll-behavior: none !important;
     }
-    .chat-scroll-area { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; touch-action: pan-y; }
+    .chat-scroll-area { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; touch-action: pan-y; }
     .sidebar-scroll-area { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; }
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: var(--bg-linen); }
@@ -269,6 +269,15 @@
       color: #324940; background: #E8EFE9; border: 1px solid #CEDCD2;
       border-radius: 5px; padding: .12rem .34rem; font-weight: 500;
     }
+    .chat-rich pre {
+      max-width: 100%; overflow-x: auto;
+      white-space: pre-wrap; overflow-wrap: anywhere;
+      margin: .85em 0; padding: .8rem 1rem;
+      border: 1px solid var(--border-soft); border-radius: 12px;
+      background: var(--bg-linen);
+      font-family: 'JetBrains Mono', monospace; font-size: .87em;
+      direction: ltr; text-align: left; unicode-bidi: isolate;
+    }
     .chat-rich .table-scroll { overflow-x: auto; max-width: 100%; margin: .95em 0; border: 1px solid var(--border-soft); border-radius: 12px; }
     .chat-rich table { width: 100%; border-collapse: collapse; font-size: .9em; background: var(--bg-paper); }
     .chat-rich th, .chat-rich td { border: 1px solid var(--border-soft); padding: .6rem .8rem; text-align: start; }
@@ -340,7 +349,7 @@
     .catalog-search-clear { inset-inline-end: 10px; inset-inline-start: auto; }
     .catalog-search-field { padding-inline-start: 42px; padding-inline-end: 34px; }
     .chat-composer-wrap { box-shadow: 0 -4px 16px rgba(38, 48, 61, .03); }
-    .chat-message-bubble { border-radius: 18px; box-shadow: 0 3px 14px rgba(38, 48, 61, .055); }
+    .chat-message-bubble { border-radius: 18px; box-shadow: 0 3px 14px rgba(38, 48, 61, .055); max-width: 100%; overflow-wrap: anywhere; }
     .user-bubble.chat-message-bubble { border-start-end-radius: 6px; }
     .chat-message-bubble:not(.user-bubble) { border-start-start-radius: 6px; }
     .agent-card-banner { border-radius: 19px 19px 0 0; }
@@ -929,6 +938,16 @@
         return display ? `\n\n${key}\n\n` : key;
       };
 
+      const addDisplayLineMath = (lineStart, prefix, original, latex) => {
+        const key = `AGENTTUBEMATHSEGMENT${mathSegments.length}END`;
+        mathSegments.push({ key, original, latex, display: true });
+        return prefix ? `${lineStart}${prefix}\n${prefix}${key}\n${prefix}` : `${lineStart}\n${key}\n`;
+      };
+
+      prepared = prepared.replace(/(^|\n)([ \t>]*)(\\\[([\s\S]*?)\\\])(?=[ \t]*(?:\n|$))/g,
+        (match, lineStart, prefix, original, latex) => addDisplayLineMath(lineStart, prefix, original, latex));
+      prepared = prepared.replace(/(^|\n)([ \t>]*)(\$\$([\s\S]*?)\$\$)(?=[ \t]*(?:\n|$))/g,
+        (match, lineStart, prefix, original, latex) => addDisplayLineMath(lineStart, prefix, original, latex));
       prepared = prepared.replace(/\\\[([\s\S]*?)\\\]/g,
         (original, latex) => addMath(original, latex, true));
       prepared = prepared.replace(/\$\$([\s\S]*?)\$\$/g,
@@ -964,17 +983,45 @@
       }
     }
 
+    let chatMarkedInstance = null;
+    function getChatMarked() {
+      if (chatMarkedInstance) return chatMarkedInstance;
+      if (!window.marked) return null;
+      const renderer = new window.marked.Renderer();
+      renderer.html = (token) => escapeHtml(typeof token === "string" ? token : token.text || "");
+      if (typeof window.marked.Marked === "function") {
+        const instance = new window.marked.Marked({ gfm: true, breaks: true, renderer });
+        instance.use({
+          tokenizer: {
+            code() {
+              // Prevent 4-space indented prose (e.g. inside lists or after equations)
+              // from turning into raw monospace <pre><code> blocks.
+              return undefined;
+            }
+          }
+        });
+        chatMarkedInstance = instance;
+        return chatMarkedInstance;
+      }
+      return null;
+    }
+
     function renderMarkdownWithMath(source) {
       const { prepared, mathSegments } = extractMathExpressions(source);
       let html;
+      const markedInstance = getChatMarked();
       if (window.marked && window.DOMPurify) {
         try {
           ensurePurifyHook();
-          const renderer = new window.marked.Renderer();
-          renderer.html = (token) => escapeHtml(typeof token === "string" ? token : token.text || "");
-          html = window.DOMPurify.sanitize(window.marked.parse(prepared, {
-            gfm: true, breaks: true, renderer
-          }));
+          let rawHtml;
+          if (markedInstance) {
+            rawHtml = markedInstance.parse(prepared);
+          } else {
+            const renderer = new window.marked.Renderer();
+            renderer.html = (token) => escapeHtml(typeof token === "string" ? token : token.text || "");
+            rawHtml = window.marked.parse(prepared, { gfm: true, breaks: true, renderer });
+          }
+          html = window.DOMPurify.sanitize(rawHtml);
           html = html.replace(/<table>/g, '<div class="table-scroll"><table>')
                      .replace(/<\/table>/g, '</table></div>');
         } catch {
