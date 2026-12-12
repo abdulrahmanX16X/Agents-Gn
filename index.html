@@ -321,6 +321,14 @@
       color: var(--text-slate-ink);
     }
 
+    .video-audio-note {
+      margin: 0.25rem 0 0.1rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
     .actions {
       display: flex;
       flex-wrap: wrap;
@@ -474,6 +482,7 @@
           <source src="1212.mp4" type="video/mp4" />
         </video>
         <p id="videoCaption" class="video-caption">الموقع قبل يدخلو حضرتك (بمزح)</p>
+        <p id="videoAudioNote" class="video-audio-note">بصراحة نسيت أشيل صوت الخلفية ومكسل أعدله، فإذا الصوت مضايقك اعمل كتم 😂😂</p>
       </div>
 
       <div class="actions">
@@ -512,6 +521,7 @@
         titleText: "الموقع موقف الآن — تعال بكرا",
         noteText: "نشكرك على تفهمك — مع تمناتي لك بتوفيق و عدم عودتك للموقع مرة اخرى!",
         videoCaption: "الموقع قبل يدخلو حضرتك (بمزح)",
+        videoAudioNote: "بصراحة نسيت أشيل صوت الخلفية ومكسل أعدله، فإذا الصوت مضايقك اعمل كتم 😂😂",
         retryText: "إعادة التحقق",
         footerTagline: "استوديو ومنصة وكلاء الذكاء الاصطناعي بالعربي",
       },
@@ -523,6 +533,7 @@
         titleText: "The site is paused right now — come back tomorrow",
         noteText: "Thank you for your understanding — with my wishes for your success and not returning to the site again!",
         videoCaption: "The site before your honor entered (just kidding)",
+        videoAudioNote: "Honestly I forgot to remove the background audio and I'm too lazy to edit it, so if it bothers you just mute it 😂😂",
         retryText: "Check Again",
         footerTagline: "Arabic & English AI Agent Studio",
       },
@@ -539,6 +550,7 @@
       document.getElementById("titleText").textContent = t.titleText;
       document.getElementById("noteText").textContent = t.noteText;
       document.getElementById("videoCaption").textContent = t.videoCaption;
+      document.getElementById("videoAudioNote").textContent = t.videoAudioNote;
       document.getElementById("retryText").textContent = t.retryText;
       document.getElementById("footerTagline").textContent = t.footerTagline;
     }
